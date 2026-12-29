@@ -8,6 +8,7 @@
             <x-pulse::icons.bug-ant />
         </x-slot:icon>
         <x-slot:actions>
+            <x-pulse::export-menu widget="exceptions" />
             <x-pulse::select
                 wire:model.live="orderBy"
                 id="select-exceptions-order-by"

@@ -33,6 +33,38 @@ class Usage extends Card
     #[Url]
     public string $usage = 'requests';
 
+    public function exportKey(): string
+    {
+        return 'usage';
+    }
+
+    public function hydrateFromExportRequest(): void
+    {
+        $this->hydrateExportPeriodFromRequest();
+
+        if ($this->type === null) {
+            $this->usage = $this->hydrateExportQueryOption('usage', $this->usage, ['requests', 'slow_requests', 'jobs']);
+        }
+    }
+
+    public function exportMetrics(): array
+    {
+        $type = $this->type ?? $this->usage;
+        $sampleRate = match ($type) {
+            'requests' => Config::get('pulse.recorders.'.UserRequests::class.'.sample_rate'),
+            'slow_requests' => Config::get('pulse.recorders.'.SlowRequests::class.'.sample_rate'),
+            'jobs' => Config::get('pulse.recorders.'.UserJobs::class.'.sample_rate'),
+        };
+
+        return $this->exportEnvelope(
+            $this->userRequestCounts(),
+            [
+                'usage' => $type,
+            ],
+            is_numeric($sampleRate) ? (float) $sampleRate : null,
+        );
+    }
+
     /**
      * Render the component.
      */
@@ -41,25 +73,7 @@ class Usage extends Card
         $type = $this->type ?? $this->usage;
 
         [$userRequestCounts, $time, $runAt] = $this->remember(
-            function () use ($type) {
-                $counts = $this->aggregate(
-                    match ($type) {
-                        'requests' => 'user_request',
-                        'slow_requests' => 'slow_user_request',
-                        'jobs' => 'user_job',
-                    },
-                    'count',
-                    limit: 10,
-                );
-
-                $users = Pulse::resolveUsers($counts->pluck('key'));
-
-                return $counts->map(fn ($row) => (object) [
-                    'key' => $row->key,
-                    'user' => $users->find($row->key),
-                    'count' => (int) $row->count,
-                ]);
-            },
+            fn () => $this->userRequestCounts(),
             $type
         );
 
@@ -70,6 +84,32 @@ class Usage extends Card
             'slowRequestsConfig' => Config::get('pulse.recorders.'.SlowRequests::class),
             'jobsConfig' => Config::get('pulse.recorders.'.UserJobs::class),
             'userRequestCounts' => $userRequestCounts,
+        ]);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    protected function userRequestCounts()
+    {
+        $type = $this->type ?? $this->usage;
+
+        $counts = $this->aggregate(
+            match ($type) {
+                'requests' => 'user_request',
+                'slow_requests' => 'slow_user_request',
+                'jobs' => 'user_job',
+            },
+            'count',
+            limit: 10,
+        );
+
+        $users = Pulse::resolveUsers($counts->pluck('key'));
+
+        return $counts->map(fn ($row) => (object) [
+            'key' => $row->key,
+            'user' => $users->find($row->key),
+            'count' => (int) $row->count,
         ]);
     }
 }

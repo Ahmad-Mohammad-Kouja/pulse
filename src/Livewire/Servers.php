@@ -24,37 +24,22 @@ class Servers extends Card
 
     public string $sortDirection = 'asc';
 
+    public function exportKey(): string
+    {
+        return 'servers';
+    }
+
+    public function exportMetrics(): array
+    {
+        return $this->exportEnvelope($this->servers());
+    }
+
     /**
      * Render the component.
      */
     public function render(): Renderable
     {
-        [$servers, $time, $runAt] = $this->remember(function () {
-            $graphs = $this->graph(['cpu', 'memory'], 'avg');
-
-            return $this->values('system')
-                ->map(function ($system, $slug) use ($graphs) {
-                    if ($this->ignoreSystem($system)) {
-                        return null;
-                    }
-
-                    $values = json_decode($system->value, flags: JSON_THROW_ON_ERROR);
-
-                    return (object) [
-                        'name' => (string) $values->name,
-                        'cpu_current' => (int) $values->cpu,
-                        'cpu' => $graphs->get($slug)?->get('cpu') ?? collect(),
-                        'memory_current' => (int) $values->memory_used,
-                        'memory_total' => (int) $values->memory_total,
-                        'memory' => $graphs->get($slug)?->get('memory') ?? collect(),
-                        'storage' => collect($values->storage), // @phpstan-ignore argument.templateType, argument.templateType
-                        'updated_at' => $updatedAt = CarbonImmutable::createFromTimestamp($system->timestamp),
-                        'recently_reported' => $updatedAt->isAfter(now()->subSeconds(30)),
-                    ];
-                })
-                ->filter()
-                ->sortBy($this->sortBy, descending: $this->sortDirection === 'desc');
-        });
+        [$servers, $time, $runAt] = $this->remember(fn () => $this->servers());
 
         if (Livewire::isLivewireRequest()) {
             $this->dispatch('servers-chart-update', servers: $servers);
@@ -73,6 +58,37 @@ class Servers extends Card
     public function placeholder(): Renderable
     {
         return View::make('pulse::components.servers-placeholder', ['cols' => $this->cols, 'rows' => $this->rows, 'class' => $this->class]);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<string, object>
+     */
+    protected function servers()
+    {
+        $graphs = $this->graph(['cpu', 'memory'], 'avg');
+
+        return $this->values('system')
+            ->map(function ($system, $slug) use ($graphs) {
+                if ($this->ignoreSystem($system)) {
+                    return null;
+                }
+
+                $values = json_decode($system->value, flags: JSON_THROW_ON_ERROR);
+
+                return (object) [
+                    'name' => (string) $values->name,
+                    'cpu_current' => (int) $values->cpu,
+                    'cpu' => $graphs->get($slug)?->get('cpu') ?? collect(),
+                    'memory_current' => (int) $values->memory_used,
+                    'memory_total' => (int) $values->memory_total,
+                    'memory' => $graphs->get($slug)?->get('memory') ?? collect(),
+                    'storage' => collect($values->storage), // @phpstan-ignore argument.templateType, argument.templateType
+                    'updated_at' => $updatedAt = CarbonImmutable::createFromTimestamp($system->timestamp),
+                    'recently_reported' => $updatedAt->isAfter(now()->subSeconds(30)),
+                ];
+            })
+            ->filter()
+            ->sortBy($this->sortBy, descending: $this->sortDirection === 'desc');
     }
 
     /**

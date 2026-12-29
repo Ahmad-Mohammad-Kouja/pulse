@@ -26,31 +26,36 @@ class SlowRequests extends Card
     #[Url(as: 'slow-requests')]
     public string $orderBy = 'slowest';
 
+    public function exportKey(): string
+    {
+        return 'slow-requests';
+    }
+
+    public function hydrateFromExportRequest(): void
+    {
+        $this->hydrateExportPeriodFromRequest();
+
+        $this->orderBy = $this->hydrateExportQueryOption('slow-requests', $this->orderBy, ['slowest', 'count']);
+    }
+
+    public function exportMetrics(): array
+    {
+        $config = Config::get('pulse.recorders.'.SlowRequestsRecorder::class);
+
+        return $this->exportEnvelope(
+            $this->slowRequests()->take(100)->values(),
+            ['order_by' => $this->orderBy],
+            $config['sample_rate'] ?? null,
+        );
+    }
+
     /**
      * Render the component.
      */
     public function render(): Renderable
     {
         [$slowRequests, $time, $runAt] = $this->remember(
-            fn () => $this->aggregate(
-                'slow_request',
-                ['max', 'count'],
-                match ($this->orderBy) {
-                    'count' => 'count',
-                    default => 'max',
-                },
-            )->map(function ($row) {
-                [$method, $uri, $action] = json_decode($row->key, flags: JSON_THROW_ON_ERROR);
-
-                return (object) [
-                    'uri' => $uri,
-                    'method' => $method,
-                    'action' => $action,
-                    'count' => $row->count,
-                    'slowest' => $row->max,
-                    'threshold' => $this->threshold($uri, SlowRequestsRecorder::class),
-                ];
-            }),
+            fn () => $this->slowRequests(),
             $this->orderBy,
         );
 
@@ -63,5 +68,31 @@ class SlowRequests extends Card
                 'sample_rate' => Config::get('pulse.recorders.'.SlowRequestsRecorder::class.'.sample_rate'),
             ],
         ]);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    protected function slowRequests()
+    {
+        return $this->aggregate(
+            'slow_request',
+            ['max', 'count'],
+            match ($this->orderBy) {
+                'count' => 'count',
+                default => 'max',
+            },
+        )->map(function ($row) {
+            [$method, $uri, $action] = json_decode($row->key, flags: JSON_THROW_ON_ERROR);
+
+            return (object) [
+                'uri' => $uri,
+                'method' => $method,
+                'action' => $action,
+                'count' => $row->count,
+                'slowest' => $row->max,
+                'threshold' => $this->threshold($uri, SlowRequestsRecorder::class),
+            ];
+        });
     }
 }

@@ -6,13 +6,51 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\View;
+use Laravel\Pulse\Contracts\ExportsMetrics as ExportsMetricsContract;
 use Laravel\Pulse\Facades\Pulse;
 use Livewire\Component;
 use Livewire\Livewire;
 
-abstract class Card extends Component
+abstract class Card extends Component implements ExportsMetricsContract
 {
-    use Concerns\HasPeriod, Concerns\RemembersQueries;
+    use Concerns\ExportsMetrics, Concerns\HasPeriod, Concerns\RemembersQueries;
+
+    /**
+     * @var list<'1_hour'|'6_hours'|'24_hours'|'7_days'>
+     */
+    public const EXPORT_PERIODS = ['1_hour', '6_hours', '24_hours', '7_days'];
+
+    /**
+     * @return '1_hour'|'6_hours'|'24_hours'|'7_days'
+     */
+    public static function normalizeExportPeriod(?string $period): string
+    {
+        return in_array($period, self::EXPORT_PERIODS, true) ? $period : '1_hour';
+    }
+
+    /**
+     * The export registry key for this widget.
+     */
+    public function exportKey(): string
+    {
+        throw new \RuntimeException(static::class.' must implement exportKey().');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function exportMetrics(): array
+    {
+        throw new \RuntimeException(static::class.' must implement exportMetrics().');
+    }
+
+    /**
+     * Apply dashboard query parameters to this card before exporting.
+     */
+    public function hydrateFromExportRequest(): void
+    {
+        $this->hydrateExportPeriodFromRequest();
+    }
 
     /**
      * The number of columns to span.

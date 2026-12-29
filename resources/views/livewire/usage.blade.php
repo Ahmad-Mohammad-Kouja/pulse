@@ -18,6 +18,7 @@
             }" />
         </x-slot:icon>
         <x-slot:actions>
+            <x-pulse::export-menu widget="usage" />
             @if (! $this->type)
                 <x-pulse::select
                     wire:model.live="usage"

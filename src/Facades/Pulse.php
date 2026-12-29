@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\Facade;
  * @method static string js()
  * @method static array defaultVendorCacheKeys()
  * @method static bool registersRoutes()
+ * @method static \Laravel\Pulse\Pulse exportCard(string $key, string $class)
+ * @method static \Illuminate\Support\Collection exportCards()
  * @method static \Laravel\Pulse\Pulse ignoreRoutes()
  * @method static \Laravel\Pulse\Pulse handleExceptionsUsing(callable $callback)
  * @method static mixed|null rescue(callable $callback)

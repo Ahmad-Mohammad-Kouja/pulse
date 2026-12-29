@@ -26,6 +26,7 @@ use Laravel\Pulse\Contracts\ResolvesUsers;
 use Laravel\Pulse\Contracts\Storage;
 use Laravel\Pulse\Ingests\NullIngest;
 use Laravel\Pulse\Ingests\RedisIngest;
+use Laravel\Pulse\Http\Controllers\ExportController;
 use Laravel\Pulse\Ingests\StorageIngest;
 use Laravel\Pulse\Storage\DatabaseStorage;
 use Laravel\Sentinel\Http\Middleware\SentinelMiddleware;
@@ -116,6 +117,9 @@ class PulseServiceProvider extends ServiceProvider
                     $router->get('/', function (Pulse $pulse, ViewFactory $view) {
                         return $view->make('pulse::dashboard');
                     })->name('pulse');
+
+                    $router->get('/export', [ExportController::class, 'all'])->name('pulse.export');
+                    $router->get('/export/{widget}', [ExportController::class, 'widget'])->name('pulse.export.widget');
                 });
             }
         });

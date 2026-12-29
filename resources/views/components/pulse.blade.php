@@ -38,6 +38,7 @@
                         </div>
                         <div class="flex items-center gap-3 sm:gap-6">
                             <livewire:pulse.period-selector />
+                            <x-pulse::export-menu label="Export all widgets" />
                             <x-pulse::theme-switcher />
                         </div>
                     </div>

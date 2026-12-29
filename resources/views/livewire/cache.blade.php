@@ -9,6 +9,7 @@
             <x-pulse::icons.rocket-launch />
         </x-slot:icon>
         <x-slot:actions>
+            <x-pulse::export-menu widget="cache" />
             @php
                 $count = count($config['groups']);
                 $message = sprintf(

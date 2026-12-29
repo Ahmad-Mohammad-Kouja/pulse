@@ -8,6 +8,7 @@
             <x-pulse::icons.arrows-left-right />
         </x-slot:icon>
         <x-slot:actions>
+            <x-pulse::export-menu widget="slow-requests" />
             <x-pulse::select
                 wire:model.live="orderBy"
                 id="select-slow-requests-order-by"

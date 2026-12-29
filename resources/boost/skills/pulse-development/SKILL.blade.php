@@ -157,6 +157,12 @@ class TopSellers extends Card
 
 `$this->aggregate(type, aggregates)` returns a `Collection` of `stdClass` objects with `key` and one property per aggregation method. `$this->aggregateTotal(type, aggregate)` returns a single scalar.
 
+### JSON export
+
+Built-in widgets export metrics at `/pulse/export/{widget}`. Export all widgets at `/pulse/export`. These routes use the same `viewPulse` authorization as the dashboard and honor the current `period` and widget query parameters.
+
+To enable export on a custom card, implement `exportKey()` and `exportMetrics()` on the card class, register it with `Pulse::exportCard('my-card', MyCard::class)`, and add `<x-pulse::export-menu widget="my-card" />` to the card header.
+
 ### Custom Recorders
 
 A recorder is a plain class with a `$listen` array of Laravel events:

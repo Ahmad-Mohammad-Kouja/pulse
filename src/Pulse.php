@@ -74,6 +74,13 @@ class Pulse
     protected bool $registersRoutes = true;
 
     /**
+     * Widgets available for JSON export.
+     *
+     * @var Collection<string, class-string>
+     */
+    protected Collection $exportCards;
+
+    /**
      * Handle exceptions using the given callback.
      *
      * @var ?callable(Throwable): mixed
@@ -101,6 +108,37 @@ class Pulse
         $this->recorders = collect([]);
         $this->entries = collect([]);
         $this->lazy = collect([]);
+        $this->exportCards = collect([
+            'servers' => Livewire\Servers::class,
+            'usage' => Livewire\Usage::class,
+            'queues' => Livewire\Queues::class,
+            'cache' => Livewire\Cache::class,
+            'slow-queries' => Livewire\SlowQueries::class,
+            'exceptions' => Livewire\Exceptions::class,
+            'slow-requests' => Livewire\SlowRequests::class,
+            'slow-jobs' => Livewire\SlowJobs::class,
+            'slow-outgoing-requests' => Livewire\SlowOutgoingRequests::class,
+        ]);
+    }
+
+    /**
+     * Register a widget for JSON export.
+     *
+     * @param  class-string  $class
+     */
+    public function exportCard(string $key, string $class): self
+    {
+        $this->exportCards->put($key, $class);
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<string, class-string>
+     */
+    public function exportCards(): Collection
+    {
+        return $this->exportCards;
     }
 
     /**

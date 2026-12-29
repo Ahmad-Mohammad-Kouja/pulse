@@ -38,30 +38,36 @@ class SlowQueries extends Card
      */
     public bool $disableHighlighting = false;
 
+    public function exportKey(): string
+    {
+        return 'slow-queries';
+    }
+
+    public function hydrateFromExportRequest(): void
+    {
+        $this->hydrateExportPeriodFromRequest();
+
+        $this->orderBy = $this->hydrateExportQueryOption('slow-queries', $this->orderBy, ['slowest', 'count']);
+    }
+
+    public function exportMetrics(): array
+    {
+        $config = Config::get('pulse.recorders.'.SlowQueriesRecorder::class);
+
+        return $this->exportEnvelope(
+            $this->slowQueries()->take(100)->values(),
+            ['order_by' => $this->orderBy],
+            $config['sample_rate'] ?? null,
+        );
+    }
+
     /**
      * Render the component.
      */
     public function render(): Renderable
     {
         [$slowQueries, $time, $runAt] = $this->remember(
-            fn () => $this->aggregate(
-                'slow_query',
-                ['max', 'count'],
-                match ($this->orderBy) {
-                    'count' => 'count',
-                    default => 'max',
-                },
-            )->map(function ($row) {
-                [$sql, $location] = json_decode($row->key, flags: JSON_THROW_ON_ERROR);
-
-                return (object) [
-                    'sql' => $sql,
-                    'location' => $location,
-                    'slowest' => $row->max,
-                    'count' => $row->count,
-                    'threshold' => $this->threshold($sql, SlowQueriesRecorder::class),
-                ];
-            }),
+            fn () => $this->slowQueries(),
             $this->orderBy,
         );
 
@@ -79,5 +85,30 @@ class SlowQueries extends Card
     protected function wantsHighlighting(): bool
     {
         return ! ($this->withoutHighlighting || $this->disableHighlighting);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    protected function slowQueries()
+    {
+        return $this->aggregate(
+            'slow_query',
+            ['max', 'count'],
+            match ($this->orderBy) {
+                'count' => 'count',
+                default => 'max',
+            },
+        )->map(function ($row) {
+            [$sql, $location] = json_decode($row->key, flags: JSON_THROW_ON_ERROR);
+
+            return (object) [
+                'sql' => $sql,
+                'location' => $location,
+                'slowest' => $row->max,
+                'count' => $row->count,
+                'threshold' => $this->threshold($sql, SlowQueriesRecorder::class),
+            ];
+        });
     }
 }

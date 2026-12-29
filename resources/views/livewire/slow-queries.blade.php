@@ -26,6 +26,7 @@ if ($this->wantsHighlighting()) {
             <x-pulse::icons.circle-stack />
         </x-slot:icon>
         <x-slot:actions>
+            <x-pulse::export-menu widget="slow-queries" />
             <x-pulse::select
                 wire:model.live="orderBy"
                 id="select-slow-queries-order-by"

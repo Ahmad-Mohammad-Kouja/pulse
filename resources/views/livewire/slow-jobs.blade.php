@@ -8,6 +8,7 @@
             <x-pulse::icons.command-line />
         </x-slot:icon>
         <x-slot:actions>
+            <x-pulse::export-menu widget="slow-jobs" />
             <x-pulse::select
                 wire:model.live="orderBy"
                 id="select-slow-jobs-order-by"

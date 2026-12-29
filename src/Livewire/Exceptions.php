@@ -24,29 +24,36 @@ class Exceptions extends Card
     #[Url(as: 'exceptions')]
     public string $orderBy = 'count';
 
+    public function exportKey(): string
+    {
+        return 'exceptions';
+    }
+
+    public function hydrateFromExportRequest(): void
+    {
+        $this->hydrateExportPeriodFromRequest();
+
+        $this->orderBy = $this->hydrateExportQueryOption('exceptions', $this->orderBy, ['count', 'latest']);
+    }
+
+    public function exportMetrics(): array
+    {
+        $config = Config::get('pulse.recorders.'.ExceptionsRecorder::class);
+
+        return $this->exportEnvelope(
+            $this->exceptions()->take(100)->values(),
+            ['order_by' => $this->orderBy],
+            $config['sample_rate'] ?? null,
+        );
+    }
+
     /**
      * Render the component.
      */
     public function render(): Renderable
     {
         [$exceptions, $time, $runAt] = $this->remember(
-            fn () => $this->aggregate(
-                'exception',
-                ['max', 'count'],
-                match ($this->orderBy) {
-                    'latest' => 'max',
-                    default => 'count'
-                },
-            )->map(function ($row) {
-                [$class, $location] = json_decode($row->key, flags: JSON_THROW_ON_ERROR);
-
-                return (object) [
-                    'class' => $class,
-                    'location' => $location,
-                    'latest' => CarbonImmutable::createFromTimestamp($row->max),
-                    'count' => $row->count,
-                ];
-            }),
+            fn () => $this->exceptions(),
             $this->orderBy
         );
 
@@ -56,5 +63,29 @@ class Exceptions extends Card
             'exceptions' => $exceptions,
             'config' => Config::get('pulse.recorders.'.ExceptionsRecorder::class),
         ]);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    protected function exceptions()
+    {
+        return $this->aggregate(
+            'exception',
+            ['max', 'count'],
+            match ($this->orderBy) {
+                'latest' => 'max',
+                default => 'count'
+            },
+        )->map(function ($row) {
+            [$class, $location] = json_decode($row->key, flags: JSON_THROW_ON_ERROR);
+
+            return (object) [
+                'class' => $class,
+                'location' => $location,
+                'latest' => CarbonImmutable::createFromTimestamp($row->max),
+                'count' => $row->count,
+            ];
+        });
     }
 }

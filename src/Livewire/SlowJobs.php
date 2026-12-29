@@ -26,25 +26,36 @@ class SlowJobs extends Card
     #[Url(as: 'slow-jobs')]
     public string $orderBy = 'slowest';
 
+    public function exportKey(): string
+    {
+        return 'slow-jobs';
+    }
+
+    public function hydrateFromExportRequest(): void
+    {
+        $this->hydrateExportPeriodFromRequest();
+
+        $this->orderBy = $this->hydrateExportQueryOption('slow-jobs', $this->orderBy, ['slowest', 'count']);
+    }
+
+    public function exportMetrics(): array
+    {
+        $config = Config::get('pulse.recorders.'.SlowJobsRecorder::class);
+
+        return $this->exportEnvelope(
+            $this->slowJobs()->take(100)->values(),
+            ['order_by' => $this->orderBy],
+            $config['sample_rate'] ?? null,
+        );
+    }
+
     /**
      * Render the component.
      */
     public function render(): Renderable
     {
         [$slowJobs, $time, $runAt] = $this->remember(
-            fn () => $this->aggregate(
-                'slow_job',
-                ['max', 'count'],
-                match ($this->orderBy) {
-                    'count' => 'count',
-                    default => 'max',
-                },
-            )->map(fn ($row) => (object) [
-                'job' => $row->key,
-                'slowest' => $row->max,
-                'count' => $row->count,
-                'threshold' => $this->threshold($row->key, SlowJobsRecorder::class),
-            ]),
+            fn () => $this->slowJobs(),
             $this->orderBy,
         );
 
@@ -53,6 +64,26 @@ class SlowJobs extends Card
             'runAt' => $runAt,
             'config' => Config::get('pulse.recorders.'.SlowJobsRecorder::class),
             'slowJobs' => $slowJobs,
+        ]);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    protected function slowJobs()
+    {
+        return $this->aggregate(
+            'slow_job',
+            ['max', 'count'],
+            match ($this->orderBy) {
+                'count' => 'count',
+                default => 'max',
+            },
+        )->map(fn ($row) => (object) [
+            'job' => $row->key,
+            'slowest' => $row->max,
+            'count' => $row->count,
+            'threshold' => $this->threshold($row->key, SlowJobsRecorder::class),
         ]);
     }
 }

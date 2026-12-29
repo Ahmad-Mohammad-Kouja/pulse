@@ -9,6 +9,7 @@
             <x-pulse::icons.cloud-arrow-up />
         </x-slot:icon>
         <x-slot:actions>
+            <x-pulse::export-menu widget="slow-outgoing-requests" />
             @php
                 $count = count($config['groups']);
                 $message = sprintf(

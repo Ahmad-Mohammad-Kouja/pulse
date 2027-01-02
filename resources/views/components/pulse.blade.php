@@ -38,6 +38,7 @@
                         </div>
                         <div class="flex items-center gap-3 sm:gap-6">
                             <livewire:pulse.period-selector />
+                            <x-pulse::download-button all />
                             <x-pulse::theme-switcher />
                         </div>
                     </div>

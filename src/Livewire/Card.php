@@ -6,9 +6,12 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\View;
+use Laravel\Pulse\Contracts\ExportsMetrics;
 use Laravel\Pulse\Facades\Pulse;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\Livewire;
+use Throwable;
 
 abstract class Card extends Component
 {
@@ -48,6 +51,29 @@ abstract class Card extends Component
             'rows' => $this->rows ?? null,
             'class' => $this->class,
         ]);
+    }
+
+    /**
+     * Export the card's metrics.
+     *
+     * @return array{card: string, period: string|null, metrics?: array<string, mixed>, error?: true}
+     */
+    #[Renderless]
+    public function exportMetrics(): array
+    {
+        if (! $this instanceof ExportsMetrics) {
+            abort(404);
+        }
+
+        $export = ['card' => $this->getName(), 'period' => $this->period];
+
+        try {
+            return [...$export, 'metrics' => $this->metrics()];
+        } catch (Throwable $e) {
+            report($e);
+
+            return [...$export, 'error' => true];
+        }
     }
 
     /**

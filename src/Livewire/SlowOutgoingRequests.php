@@ -5,6 +5,7 @@ namespace Laravel\Pulse\Livewire;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\View;
+use Laravel\Pulse\Contracts\ExportsMetrics;
 use Laravel\Pulse\Recorders\Concerns\Thresholds;
 use Laravel\Pulse\Recorders\SlowOutgoingRequests as SlowOutgoingRequestsRecorder;
 use Livewire\Attributes\Lazy;
@@ -14,7 +15,7 @@ use Livewire\Attributes\Url;
  * @internal
  */
 #[Lazy]
-class SlowOutgoingRequests extends Card
+class SlowOutgoingRequests extends Card implements ExportsMetrics
 {
     use Thresholds;
 
@@ -31,7 +32,37 @@ class SlowOutgoingRequests extends Card
      */
     public function render(): Renderable
     {
-        [$slowOutgoingRequests, $time, $runAt] = $this->remember(
+        [$slowOutgoingRequests, $time, $runAt] = $this->slowOutgoingRequests();
+
+        return View::make('pulse::livewire.slow-outgoing-requests', [
+            'time' => $time,
+            'runAt' => $runAt,
+            'config' => Config::get('pulse.recorders.'.SlowOutgoingRequestsRecorder::class),
+            'slowOutgoingRequests' => $slowOutgoingRequests,
+        ]);
+    }
+
+    /**
+     * Retrieve the metrics that should be included when the card is downloaded.
+     */
+    public function metrics(): array
+    {
+        [$slowOutgoingRequests] = $this->slowOutgoingRequests();
+
+        return [
+            'sample_rate' => (float) Config::get('pulse.recorders.'.SlowOutgoingRequestsRecorder::class.'.sample_rate', 1),
+            'slow_outgoing_requests' => $slowOutgoingRequests->take(100),
+        ];
+    }
+
+    /**
+     * Retrieve the slow outgoing requests.
+     *
+     * @return array{0: mixed, 1: float, 2: string}
+     */
+    protected function slowOutgoingRequests(): array
+    {
+        return $this->remember(
             fn () => $this->aggregate(
                 'slow_outgoing_request',
                 ['max', 'count'],
@@ -52,12 +83,5 @@ class SlowOutgoingRequests extends Card
             }),
             $this->orderBy,
         );
-
-        return View::make('pulse::livewire.slow-outgoing-requests', [
-            'time' => $time,
-            'runAt' => $runAt,
-            'config' => Config::get('pulse.recorders.'.SlowOutgoingRequestsRecorder::class),
-            'slowOutgoingRequests' => $slowOutgoingRequests,
-        ]);
     }
 }

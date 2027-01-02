@@ -21,6 +21,7 @@ use Illuminate\View\Factory as ViewFactory;
 use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\TaskReceived;
 use Laravel\Octane\Events\TickReceived;
+use Laravel\Pulse\Contracts\ExportsMetrics;
 use Laravel\Pulse\Contracts\Ingest;
 use Laravel\Pulse\Contracts\ResolvesUsers;
 use Laravel\Pulse\Contracts\Storage;
@@ -194,6 +195,12 @@ class PulseServiceProvider extends ServiceProvider
                 ->all();
 
             $livewire->addPersistentMiddleware($middleware);
+
+            $livewire->listen('dehydrate', function ($component, $context) {
+                if ($component instanceof ExportsMetrics) {
+                    $context->addMemo('exportsMetrics', true);
+                }
+            });
 
             $livewire->component('pulse.cache', Livewire\Cache::class);
             $livewire->component('pulse.usage', Livewire\Usage::class);

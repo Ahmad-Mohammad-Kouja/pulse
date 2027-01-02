@@ -36,7 +36,10 @@ $rows = ! empty($rows) ? $rows : 1;
             <div></div>
             <div class="text-xs uppercase text-left text-gray-500 dark:text-gray-400 font-bold">Memory</div>
             <div></div>
-            <div class="text-xs uppercase text-left text-gray-500 dark:text-gray-400 font-bold">Storage</div>
+            <div class="flex items-start justify-between text-xs uppercase text-left text-gray-500 dark:text-gray-400 font-bold">
+                Storage
+                <x-pulse::download-button />
+            </div>
             @foreach ($servers as $slug => $server)
                 <div wire:key="{{ $slug }}-indicator" class="flex items-center {{ $servers->count() > 1 ? 'py-2' : '' }}" title="{{ $server->updated_at->fromNow() }}">
                     @if ($server->recently_reported)

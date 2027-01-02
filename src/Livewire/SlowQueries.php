@@ -5,6 +5,7 @@ namespace Laravel\Pulse\Livewire;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\View;
+use Laravel\Pulse\Contracts\ExportsMetrics;
 use Laravel\Pulse\Recorders\Concerns\Thresholds;
 use Laravel\Pulse\Recorders\SlowQueries as SlowQueriesRecorder;
 use Livewire\Attributes\Lazy;
@@ -14,7 +15,7 @@ use Livewire\Attributes\Url;
  * @internal
  */
 #[Lazy]
-class SlowQueries extends Card
+class SlowQueries extends Card implements ExportsMetrics
 {
     use Thresholds;
 
@@ -43,7 +44,37 @@ class SlowQueries extends Card
      */
     public function render(): Renderable
     {
-        [$slowQueries, $time, $runAt] = $this->remember(
+        [$slowQueries, $time, $runAt] = $this->slowQueries();
+
+        return View::make('pulse::livewire.slow-queries', [
+            'time' => $time,
+            'runAt' => $runAt,
+            'config' => Config::get('pulse.recorders.'.SlowQueriesRecorder::class),
+            'slowQueries' => $slowQueries,
+        ]);
+    }
+
+    /**
+     * Retrieve the metrics that should be included when the card is downloaded.
+     */
+    public function metrics(): array
+    {
+        [$slowQueries] = $this->slowQueries();
+
+        return [
+            'sample_rate' => (float) Config::get('pulse.recorders.'.SlowQueriesRecorder::class.'.sample_rate', 1),
+            'slow_queries' => $slowQueries->take(100),
+        ];
+    }
+
+    /**
+     * Retrieve the slow queries.
+     *
+     * @return array{0: mixed, 1: float, 2: string}
+     */
+    protected function slowQueries(): array
+    {
+        return $this->remember(
             fn () => $this->aggregate(
                 'slow_query',
                 ['max', 'count'],
@@ -64,13 +95,6 @@ class SlowQueries extends Card
             }),
             $this->orderBy,
         );
-
-        return View::make('pulse::livewire.slow-queries', [
-            'time' => $time,
-            'runAt' => $runAt,
-            'config' => Config::get('pulse.recorders.'.SlowQueriesRecorder::class),
-            'slowQueries' => $slowQueries,
-        ]);
     }
 
     /**

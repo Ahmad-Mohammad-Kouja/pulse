@@ -7,6 +7,7 @@ use Carbon\CarbonInterval;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\InteractsWithTime;
+use Laravel\Pulse\Contracts\ExportsMetrics;
 use Livewire\Attributes\Lazy;
 use Livewire\Livewire;
 
@@ -14,7 +15,7 @@ use Livewire\Livewire;
  * @internal
  */
 #[Lazy]
-class Servers extends Card
+class Servers extends Card implements ExportsMetrics
 {
     use InteractsWithTime;
 
@@ -29,7 +30,39 @@ class Servers extends Card
      */
     public function render(): Renderable
     {
-        [$servers, $time, $runAt] = $this->remember(function () {
+        [$servers, $time, $runAt] = $this->servers();
+
+        if (Livewire::isLivewireRequest()) {
+            $this->dispatch('servers-chart-update', servers: $servers);
+        }
+
+        return View::make('pulse::livewire.servers', [
+            'servers' => $servers,
+            'time' => $time,
+            'runAt' => $runAt,
+        ]);
+    }
+
+    /**
+     * Retrieve the metrics that should be included when the card is downloaded.
+     */
+    public function metrics(): array
+    {
+        [$servers] = $this->servers();
+
+        return [
+            'servers' => $servers->values(),
+        ];
+    }
+
+    /**
+     * Retrieve the servers.
+     *
+     * @return array{0: mixed, 1: float, 2: string}
+     */
+    protected function servers(): array
+    {
+        return $this->remember(function () {
             $graphs = $this->graph(['cpu', 'memory'], 'avg');
 
             return $this->values('system')
@@ -55,16 +88,6 @@ class Servers extends Card
                 ->filter()
                 ->sortBy($this->sortBy, descending: $this->sortDirection === 'desc');
         });
-
-        if (Livewire::isLivewireRequest()) {
-            $this->dispatch('servers-chart-update', servers: $servers);
-        }
-
-        return View::make('pulse::livewire.servers', [
-            'servers' => $servers,
-            'time' => $time,
-            'runAt' => $runAt,
-        ]);
     }
 
     /**

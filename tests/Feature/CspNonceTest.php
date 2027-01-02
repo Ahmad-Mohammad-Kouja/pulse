@@ -23,7 +23,7 @@ it('renders the nonce in all style and script tags', function () {
     $html = preg_replace('#(<(style|script)\b[^>]*>).*?</\2>#s', '$1', $content);
     preg_match_all('/<(?:style|script)\b[^>]*>/', $html, $tags);
 
-    expect($tags[0])->toHaveCount(6)->each->toContain('nonce="test-nonce"');
+    expect($tags[0])->toHaveCount(7)->each->toContain('nonce="test-nonce"');
     expect($html)->not->toMatch('/\s(style|on[a-z]+)="/');
 });
 

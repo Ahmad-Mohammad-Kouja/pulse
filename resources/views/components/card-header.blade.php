@@ -1,3 +1,4 @@
+@use('Laravel\Pulse\Contracts\ExportsMetrics')
 @props(['name' => '', 'title' => '', 'details' => null])
 <header class="flex flex-wrap justify-between items-center gap-4 mb-3 @md:mb-6">
     <div class="flex-1 basis-0 flex-grow-[10000] max-w-full">
@@ -15,11 +16,15 @@
             </hgroup>
         </div>
     </div>
-    @if ($actions ?? false)
-        <div class="flex flex-grow">
+    @php($downloadable = ($_instance ?? null) instanceof ExportsMetrics)
+    @if (($actions ?? false) || $downloadable)
+        <div class="flex flex-grow items-center gap-4">
             <div class="w-full flex items-center gap-4">
-                {{ $actions }}
+                {{ $actions ?? '' }}
             </div>
+            @if ($downloadable)
+                <x-pulse::download-button />
+            @endif
         </div>
     @endif
 </header>
